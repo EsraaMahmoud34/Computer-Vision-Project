@@ -1,7 +1,8 @@
 # Member 3 - Bird detection interface (yolo11m.pt).
 # Usage:
 #     from detect_bird_interface import detect_bird
-#     bounding_boxes, cropped_birds = detect_bird("bird.jpg")
+#     bounding_boxes, cropped_birds = detect_bird("bird.jpg")       # all birds, may be empty
+#     bounding_boxes, cropped_birds = detect_bird_safe("bird.jpg")  # never empty
 from pathlib import Path
 import cv2
 import numpy as np
@@ -44,6 +45,25 @@ def detect_bird(image, conf=0.25, iou=0.45, imgsz=640, pad=0.0, max_det=300):
         bounding_boxes.append({"xyxy": [x1, y1, x2, y2], "confidence": float(score), "class_name": "bird"})
         cropped_birds.append(rgb[y1:y2, x1:x2].copy())
     return bounding_boxes, cropped_birds
+
+def detect_bird_safe(image, pad=0.0):
+    #  never returns empty lists.
+    # If no bird is found, it tries again with a lower confidence, then with a bigger image,
+    # and at the end it uses the whole image as the crop.
+    # You can tell which step worked from boxes[0]["confidence"]:
+    # >= 0.25 normal detection, < 0.25 lower-confidence retry, 0.0 whole image.
+    rgb = _as_rgb(image)
+    boxes, crops = detect_bird(rgb, pad=pad)
+    if boxes:
+        return boxes, crops
+    boxes, crops = detect_bird(rgb, conf=0.05, pad=pad)
+    if boxes:
+        return boxes[:1], crops[:1]
+    boxes, crops = detect_bird(rgb, conf=0.05, imgsz=960, pad=pad)
+    if boxes:
+        return boxes[:1], crops[:1]
+    h, w = rgb.shape[:2]
+    return [{"xyxy": [0, 0, w, h], "confidence": 0.0, "class_name": "bird"}], [rgb.copy()]
 
 def save_detection_visualization(image, out_path, conf=0.25):
     # Draws predicted boxes and saves the image (used by the integrated test pipeline).
