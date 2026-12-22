@@ -1,0 +1,13 @@
+# Cat & Dog Fine-Grained Recognition — Trained Model Weights (Kaggle)
+
+## ConvNeXt V2-Base (384x384)
+Cats_original  : https://www.kaggle.com/datasets/sam0samir/convnextv2-base-cats-original-97-97
+Cats_segmented : https://www.kaggle.com/datasets/sam0samir/convnextv2-base-cats-segmented-98-55
+Dogs_original  : https://www.kaggle.com/datasets/sam0samir/convnextv2-base-dogs-original-98-09
+Dogs_segmented : https://www.kaggle.com/datasets/sam0samir/convnextv2-base-dogs-segmented-98-44
+
+## EVA-02 Large (448x448)
+Cats_original  : https://www.kaggle.com/datasets/sam0samir/eva02-large-cats-original-97-97
+Cats_segmented : https://www.kaggle.com/datasets/sam0samir/eva02-large-cats-segmented-98-26
+Dogs_original  : https://www.kaggle.com/datasets/sam0samir/eva02-large-dogs-original-97-73v
+Dogs_segmented : https://www.kaggle.com/datasets/sam0samir/eva02-large-dogs-segmented-98-68
