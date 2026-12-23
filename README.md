@@ -48,10 +48,11 @@ Notebooks: [`EfficientNet.ipynb`](EfficientNet.ipynb) · [`convnext_tiny.ipynb`]
 | `ConvNeXt-Tiny` | `[Score]` | `[Add link]` |
 
 ### Member 2 — Multiclass Segmentation (`bird / cat / dog / background`)
+Folder: [`segm_model/`](segm_model/)
 
 | Model | Score | Weights |
 | :--- | :---: | :--- |
-| `[Model]` | `[Score]` | `[Add link]` |
+| `Segmentation Model` | `[Score]` | [`segm_model/`](segm_model/) (Best Weights) |
 
 ### Member 3 — Bird Object Detection
 Folder: [`bird_detection/`](bird_detection/) · Interface: [`detect_bird_interface.py`](bird_detection/detect_bird_interface.py)
@@ -68,10 +69,17 @@ Folder: [`bird_detection/`](bird_detection/) · Interface: [`detect_bird_interfa
 | `[Model]` | `[Score]` | `[Add link]` |
 
 ### Member 5 — Bird Few-Shot (Segmented Bird)
+Folder: [`few-shot_segmentation/`](few-shot_segmentation/)
 
-| Model | Score | Weights |
-| :--- | :---: | :--- |
-| `[Model]` | `[Score]` | `[Add link]` |
+| Model | Best Val Accuracy | Best Epoch | Weights |
+| :--- | :---: | :---: | :--- |
+| `ResNet18` (1-shot) | `73.40%` | 51 | [`few-shot_segmentation/`](few-shot_segmentation/) |
+| `ResNet18` (5-shot) | `87.96%` | 55 | [`few-shot_segmentation/`](few-shot_segmentation/) |
+| `ResNet18` (10-shot) | `90.04%` | 55 | [`few-shot_segmentation/`](few-shot_segmentation/) |
+| `DN4` (1-shot) | `64.68%` | 49 | [`few-shot_segmentation/`](few-shot_segmentation/) |
+| `DN4` (5-shot) | `70.44%` | 51 | [`few-shot_segmentation/`](few-shot_segmentation/) |
+| `DN4` (10-shot) | `71.60%` | 45 | [`few-shot_segmentation/`](few-shot_segmentation/) |
+| `FRN` (1-shot) | `95.12%` | 55 | [`few-shot_segmentation/`](few-shot_segmentation/) |
 
 ### Member 6 — Cat & Dog Recognition + Integration
 Folder: [`cat_dog_recognition/`](cat_dog_recognition/) · Details: [`README.md`](cat_dog_recognition/README.md)
