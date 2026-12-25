@@ -1,0 +1,22 @@
+{
+  "model": "efficientnet_b0",
+  "split": "80% train / 20% val (subclass-stratified)",
+  "train_samples": 13810,
+  "val_samples": 3453,
+  "phase1_epochs": 5,
+  "phase2_epochs": 25,
+  "total_epochs": 30,
+  "best_epoch": 27,
+  "best_val_loss": 0.278387,
+  "val_accuracy": 0.999421,
+  "macro_f1": 0.998758,
+  "weighted_f1": 0.999421,
+  "total_train_time_sec": 2368.33,
+  "val_inference_time_sec": 11.19,
+  "inference_ms_per_image": 3.24,
+  "per_class_accuracy_pct": {
+    "bird": 99.96,
+    "cat": 99.71,
+    "dog": 100.0
+  }
+}

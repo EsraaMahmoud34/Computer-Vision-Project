@@ -92,7 +92,7 @@ Folder: [`cat_dog_recognition/`](cat_dog_recognition/) · Details: [`README.md`]
 | `ConvNeXt V2-Base` — Dogs (Segmented) | `98.33%` | [Kaggle](https://www.kaggle.com/datasets/sam0samir/convnextv2-base-dogs-segmented-98-44) |
 | `EVA-02 Large` — Cats (Original) | `97.97%` | [Kaggle](https://www.kaggle.com/datasets/sam0samir/eva02-large-cats-original-97-97) |
 | `EVA-02 Large` — Cats (Segmented) | `98.26%` | [Kaggle](https://www.kaggle.com/datasets/sam0samir/eva02-large-cats-segmented-98-26) |
-| `EVA-02 Large` — Dogs (Original) | `97.73%` | [Kaggle](https://www.kaggle.com/datasets/sam0samir/eva02-large-dogs-original-97-73v) |
+| `EVA-02 Large` — Dogs (Original) | `97.73%` | [Kaggle](https://www.kaggle.com/datasets/sam0samir/eva02-large-dogs-original-97-73) |
 | `EVA-02 Large` — Dogs (Segmented) | `98.68%` | [Kaggle](https://www.kaggle.com/datasets/sam0samir/eva02-large-dogs-segmented-98-68) |
 
 ---
