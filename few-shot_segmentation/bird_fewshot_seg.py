@@ -281,22 +281,32 @@ def recognize_bird_seg(
         with torch.no_grad():
             logits = model.scores(anchor_map, pools)[0].cpu()
             probs = torch.softmax(logits, dim=0)
+            scale = max(float(model.scale.detach().cpu()), 1e-6)
+            abs_sims = torch.exp(logits / scale)
         best = int(logits.argmax())
-        score = float(probs[best])
-        raw_scores = logits.tolist()
+        score = float(abs_sims[best])
+        confidence = float(probs[best])
+        raw_scores = abs_sims.tolist()
+        all_confidences = probs.tolist()
     else:
         embs = F.normalize(main_feats + flip_feats, p=2, dim=1) if flip_feats is not None else main_feats
-        sims = (embs[1:] @ embs[0]).numpy()
+        sims = embs[1:] @ embs[0]
+        probs = torch.softmax(sims * 10.0, dim=0)
         best = int(sims.argmax())
         score = float(sims[best])
+        confidence = float(probs[best])
         raw_scores = sims.tolist()
+        all_confidences = probs.tolist()
 
     if threshold is not None and score < threshold:
         return {
             "match": None,
             "category": "no match",
             "score": score,
+            "similarity": score,
+            "confidence": confidence,
             "all_scores": raw_scores,
+            "all_confidences": all_confidences,
         }
 
     best_path = image_paths[best]
@@ -304,7 +314,10 @@ def recognize_bird_seg(
         "match": str(best_path),
         "category": best_path.parent.name,
         "score": score,
+        "similarity": score,
+        "confidence": confidence,
         "all_scores": raw_scores,
+        "all_confidences": all_confidences,
     }
 
 
