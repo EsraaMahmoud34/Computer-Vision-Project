@@ -1,0 +1,22 @@
+{
+  "model": "convnext_tiny",
+  "split": "80% train / 20% val (subclass-stratified)",
+  "train_samples": 13810,
+  "val_samples": 3453,
+  "phase1_epochs": 5,
+  "phase2_epochs": 25,
+  "total_epochs": 30,
+  "best_epoch": 25,
+  "best_val_loss": 0.279567,
+  "val_accuracy": 0.99971,
+  "macro_f1": 0.999445,
+  "weighted_f1": 0.999711,
+  "total_train_time_sec": 2531.24,
+  "val_inference_time_sec": 10.82,
+  "inference_ms_per_image": 3.133,
+  "per_class_accuracy_pct": {
+    "bird": 99.96,
+    "cat": 100.0,
+    "dog": 100.0
+  }
+}
