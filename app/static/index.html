@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fine-Grained Animal Recognition</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23DF8D64'/%3E%3Ccircle cx='17' cy='12' r='5' fill='%23FAF3E8'/%3E%3Cpath d='M9 22c2-6 8-7 13-6-2 6-7 9-13 6z' fill='%23FAF3E8'/%3E%3Ccircle cx='18.5' cy='11' r='1' fill='%23231F1C'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem">
+          <img src="/static/samples/bird_demo.jpg" alt="Animal Recognition" class="brand-thumb" onerror="this.style.display='none'" />
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Fine-Grained Animal Recognition</h1>
+          <div class="brand-sub" id="server-status">Local server · Loading models…</div>
+        </div>
+      </div>
+
+      <nav class="top-tabs" role="tablist" aria-label="Main sections">
+        <button type="button" class="top-tab active" role="tab" aria-selected="true" data-tab="pipeline">Run pipeline</button>
+        <button type="button" class="top-tab" role="tab" aria-selected="false" data-tab="matcher">Unseen bird match</button>
+        <button type="button" class="top-tab" role="tab" aria-selected="false" data-tab="metrics">Metrics</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- ==================== TAB 1: RUN PIPELINE ==================== -->
+    <section class="tab-panel active" id="tab-pipeline" role="tabpanel">
+      <div class="subtab-row">
+        <div class="pill-group" role="tablist" aria-label="Pipeline input mode">
+          <button type="button" class="sub-pill active" data-pmode="single">Single image</button>
+          <button type="button" class="sub-pill" data-pmode="dataset">Full dataset</button>
+        </div>
+      </div>
+
+      <!-- ===== SUB-VIEW 1A: SINGLE IMAGE ===== -->
+      <div class="pmode-panel active" id="pmode-single">
+        <!-- Input photo card -->
+        <div class="card card-pad fade-in">
+          <div class="card-title-row">
+            <h2 class="card-title">Input photo</h2>
+            <div class="demo-links">
+              <span class="muted-label">Demos:</span>
+              <button type="button" class="mini-pill" data-demo="bird_demo.jpg">Bird</button>
+              <button type="button" class="mini-pill" data-demo="cat_demo.jpg">Cat</button>
+              <button type="button" class="mini-pill" data-demo="dog_demo.jpg">Dog</button>
+            </div>
+          </div>
+
+          <div class="dropzone" id="single-dropzone">
+            <img id="single-preview-img" src="/static/samples/bird_demo.jpg" alt="Selected input photo" class="input-thumb clickable-img" />
+            <div class="dropzone-info">
+              <div class="dropzone-name" id="single-filename">bird_demo.jpg</div>
+              <div class="dropzone-hint">Drop a photo here or browse</div>
+            </div>
+            <div class="dropzone-actions">
+              <input type="file" id="single-file-input" accept="image/*" hidden />
+              <button type="button" class="btn btn-outline" id="btn-choose-photo">Choose photo</button>
+              <button type="button" class="btn btn-primary" id="btn-run-single">Run pipeline</button>
+            </div>
+          </div>
+
+          <div class="two-col field-row">
+            <label class="field">
+              <span class="field-label">Support set folder (labeled birds)</span>
+              <div class="input-with-btn">
+                <input type="text" id="support-dir-input" class="text-input" placeholder="S:\Projects\CV_project\local\CVDatasetFall26\Birds\images" />
+                <button type="button" class="btn btn-outline btn-sm" id="btn-browse-support" title="Browse folder">Browse</button>
+              </div>
+            </label>
+            <label class="field field-narrow">
+              <span class="field-label">Shots per species</span>
+              <input type="number" id="support-shots-input" class="text-input" min="1" max="50" value="5" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Connector arrow -->
+        <div class="flow-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 28" width="20" height="24">
+            <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- 01 Parent animal classifier -->
+        <div class="card card-pad stage-card fade-in" id="card-s1">
+          <div class="stage-head">
+            <span class="stage-badge">01</span>
+            <h3 class="stage-title">Parent animal classifier</h3>
+            <span class="stage-sub">Bird, cat or dog</span>
+            <span class="stage-status" id="s1-status"></span>
+          </div>
+          <div class="pill-bar" data-group="stage1_model">
+            <button type="button" class="choice-pill active" data-val="convnext">ConvNeXt-Tiny</button>
+            <button type="button" class="choice-pill" data-val="efficientnet">EfficientNet-B0</button>
+            <button type="button" class="choice-pill" data-val="ensemble">Ensemble 65/35</button>
+          </div>
+          <div class="ivory-strip s1-strip" id="s1-output">
+            <img id="s1-thumb" src="/static/samples/bird_demo.jpg" alt="" class="strip-thumb" />
+            <div class="s1-summary">
+              <div class="s1-pred" id="s1-pred-text">Ready to classify</div>
+              <div class="s1-probs" id="s1-probs-text">Click Run pipeline to detect bird, cat, or dog automatically.</div>
+            </div>
+            <div class="s1-bar-wrap">
+              <div class="conf-track"><div class="conf-fill" id="s1-conf-bar" style="width: 0%"></div></div>
+            </div>
+            <div class="s1-ms" id="s1-latency">—</div>
+          </div>
+        </div>
+
+        <!-- Branching bracket connector -->
+        <div class="branch-connector" aria-hidden="true">
+          <svg viewBox="0 0 800 32" preserveAspectRatio="none">
+            <path d="M400 0 V14 M200 14 H600 M200 14 V28 M600 14 V28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+
+        <!-- 02A & 02B row -->
+        <div class="two-col stage-row">
+          <!-- 02A Bird detection -->
+          <div class="card card-pad stage-card fade-in" id="card-s2a">
+            <div class="stage-head">
+              <span class="stage-badge">02A</span>
+              <h3 class="stage-title">Bird detection</h3>
+              <span class="stage-status" id="s2a-status"></span>
+            </div>
+            <div class="pill-bar" data-group="detector_model">
+              <button type="button" class="choice-pill active" data-val="yolo11m">YOLO11m</button>
+              <button type="button" class="choice-pill" data-val="yolov8n">YOLOv8n</button>
+              <button type="button" class="choice-pill choice-off" data-val="off">Off</button>
+            </div>
+            <div class="ivory-strip dual-thumb-strip" id="s2a-output">
+              <div class="strip-thumbs">
+                <img id="s2a-vis-img" src="" alt="Detection box" class="mini-out-thumb clickable-img hidden" />
+                <img id="s2a-crop-img" src="" alt="Bird crop" class="mini-out-thumb clickable-img hidden" />
+              </div>
+              <div class="strip-copy" id="s2a-copy">
+                <div class="strip-main">Awaiting run</div>
+                <div class="strip-sub">Bounding box + crop</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 02B Multiclass segmentation -->
+          <div class="card card-pad stage-card fade-in" id="card-s2b">
+            <div class="stage-head">
+              <span class="stage-badge">02B</span>
+              <h3 class="stage-title">Multiclass segmentation</h3>
+              <span class="stage-status" id="s2b-status"></span>
+            </div>
+            <div class="pill-bar" data-group="seg_arch">
+              <button type="button" class="choice-pill active" data-val="segformer">SegFormer-B2</button>
+              <button type="button" class="choice-pill" data-val="unet">U-Net</button>
+              <button type="button" class="choice-pill choice-off" data-val="off">Off</button>
+            </div>
+            <div class="ivory-strip dual-thumb-strip" id="s2b-output">
+              <div class="strip-thumbs">
+                <img id="s2b-sil-img" src="" alt="Mask silhouette" class="mini-out-thumb dark-bg clickable-img hidden" />
+                <img id="s2b-mask-img" src="" alt="Black-BG cutout" class="mini-out-thumb dark-bg clickable-img hidden" />
+              </div>
+              <div class="strip-copy" id="s2b-copy">
+                <div class="strip-main">Awaiting run</div>
+                <div class="strip-sub">Class mask + foreground %</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connector arrow -->
+        <div class="flow-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 28" width="20" height="24">
+            <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- 03A, 03B, 03C row -->
+        <div class="three-col stage-row">
+          <!-- 03A Few-shot, detected -->
+          <div class="card card-pad stage-card fade-in" id="card-s3a">
+            <div class="stage-head">
+              <span class="stage-badge">03A</span>
+              <h3 class="stage-title">Few-shot, detected</h3>
+            </div>
+            <div class="pill-bar" data-group="bird_det_model">
+              <button type="button" class="choice-pill active" data-val="resnet34">ResNet34</button>
+              <button type="button" class="choice-pill" data-val="resnet18">ResNet18</button>
+            </div>
+            <div class="ivory-strip compact-strip" id="s3a-output">
+              <img id="s3a-thumb" src="" alt="" class="strip-thumb-sm clickable-img hidden" />
+              <div class="strip-copy" id="s3a-copy">
+                <div class="strip-main">—</div>
+                <div class="strip-sub">Similarity</div>
+              </div>
+            </div>
+            <div class="top5-toggle hidden" id="s3a-top5-wrap"></div>
+          </div>
+
+          <!-- 03B Few-shot, segmented -->
+          <div class="card card-pad stage-card fade-in" id="card-s3b">
+            <div class="stage-head">
+              <span class="stage-badge">03B</span>
+              <h3 class="stage-title">Few-shot, segmented</h3>
+            </div>
+            <div class="pill-bar" data-group="bird_seg_model">
+              <button type="button" class="choice-pill active" data-val="frn">FRN ResNet-12</button>
+              <button type="button" class="choice-pill" data-val="resnet18">ResNet18</button>
+            </div>
+            <div class="ivory-strip compact-strip" id="s3b-output">
+              <img id="s3b-thumb" src="" alt="" class="strip-thumb-sm dark-bg clickable-img hidden" />
+              <div class="strip-copy" id="s3b-copy">
+                <div class="strip-main">—</div>
+                <div class="strip-sub">Confidence</div>
+              </div>
+            </div>
+            <div class="top5-toggle hidden" id="s3b-top5-wrap"></div>
+          </div>
+
+          <!-- 03C Cat and dog breed -->
+          <div class="card card-pad stage-card fade-in" id="card-s3c">
+            <div class="stage-head">
+              <span class="stage-badge">03C</span>
+              <h3 class="stage-title">Cat and dog breed</h3>
+            </div>
+            <div class="pill-bar" data-group="cat_dog_arch">
+              <button type="button" class="choice-pill active" data-val="ensemble">Ensemble</button>
+              <button type="button" class="choice-pill" data-val="convnext">ConvNeXt V2</button>
+              <button type="button" class="choice-pill" data-val="eva">EVA-02</button>
+            </div>
+            <div class="ivory-strip compact-strip" id="s3c-output">
+              <img id="s3c-thumb" src="" alt="" class="strip-thumb-sm hidden clickable-img" />
+              <div class="strip-copy" id="s3c-copy">
+                <div class="strip-main">—</div>
+                <div class="strip-sub">Active for cats &amp; dogs</div>
+              </div>
+            </div>
+            <div class="cd-mode-row">
+              <label class="toggle-chip" title="Run SegFormer/U-Net before cat/dog breed classifier">
+                <input type="checkbox" id="chk-catdog-seg" checked />
+                <span>Segment cats &amp; dogs</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connector arrow -->
+        <div class="flow-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 28" width="20" height="24">
+            <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- Output card -->
+        <div class="card card-pad fade-in" id="card-output">
+          <div class="output-head">
+            <div class="output-head-left">
+              <h3 class="card-title">Output</h3>
+              <span class="agree-note" id="output-agreement">Run the pipeline to inspect deliverables</span>
+            </div>
+            <div class="output-actions">
+              <button type="button" class="btn btn-outline" id="btn-open-folder" disabled>Open folder</button>
+              <button type="button" class="btn btn-primary" id="btn-download-single" disabled>Download .zip</button>
+            </div>
+          </div>
+
+          <div class="two-col output-boxes">
+            <pre class="mono-box" id="output-tree">outputs/exam_run/&lt;image&gt;/
+  &lt;image&gt;.txt
+  &lt;image&gt;_bbox.png
+  &lt;image&gt;_mask.png</pre>
+            <pre class="mono-box" id="output-txt">&lt;image&gt;.txt
+
+(waiting for prediction)</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SUB-VIEW 1B: FULL DATASET ===== -->
+      <div class="pmode-panel" id="pmode-dataset">
+        <!-- Dataset folder card -->
+        <div class="card card-pad fade-in">
+          <h2 class="card-title">Dataset folder</h2>
+          <div class="field-label" style="margin-top: 10px;">Local path</div>
+          <div class="path-bar">
+            <input type="text" id="ds-path-input" class="text-input" placeholder="S:\Projects\CV_project\local\CVDatasetFall26" />
+            <button type="button" class="btn btn-outline" id="btn-ds-browse">Browse</button>
+            <button type="button" class="btn btn-outline" id="btn-ds-scan">Scan folder</button>
+          </div>
+
+          <div class="three-col ds-stats">
+            <div class="kpi-ivory">
+              <div class="kpi-label">Birds</div>
+              <div class="kpi-val" id="ds-birds-count">—</div>
+              <div class="kpi-sub" id="ds-birds-sub">images, masks, bboxes</div>
+            </div>
+            <div class="kpi-ivory">
+              <div class="kpi-label">Cats</div>
+              <div class="kpi-val" id="ds-cats-count">—</div>
+              <div class="kpi-sub" id="ds-cats-sub">images, masks</div>
+            </div>
+            <div class="kpi-ivory">
+              <div class="kpi-label">Dogs</div>
+              <div class="kpi-val" id="ds-dogs-count">—</div>
+              <div class="kpi-sub" id="ds-dogs-sub">images, masks</div>
+            </div>
+          </div>
+
+          <div class="ds-controls-row">
+            <div>
+              <div class="field-label">Images to test</div>
+              <div class="pill-bar" data-group="ds_subset">
+                <button type="button" class="choice-pill active" data-val="val" id="pill-ds-val">Validation only</button>
+                <button type="button" class="choice-pill" data-val="all" id="pill-ds-all">All images</button>
+              </div>
+            </div>
+            <div class="ds-run-right">
+              <label class="field field-tiny">
+                <span class="field-label">Limit (optional)</span>
+                <input type="number" id="ds-limit-input" class="text-input" min="1" placeholder="All" />
+              </label>
+              <button type="button" class="btn btn-primary" id="btn-run-dataset">Run dataset</button>
+            </div>
+          </div>
+          <div class="muted-note" id="ds-scan-note"></div>
+        </div>
+
+        <div class="flow-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 28" width="20" height="24">
+            <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- Models 2x3 compact grid card -->
+        <div class="card card-pad fade-in">
+          <h3 class="card-title">Models</h3>
+          <div class="models-grid">
+            <div class="model-cell">
+              <div class="stage-head compact"><span class="stage-badge">01</span><span class="stage-title-sm">Parent class</span></div>
+              <div class="pill-bar wrap" data-group="stage1_model">
+                <button type="button" class="choice-pill sm active" data-val="convnext">ConvNeXt-Tiny</button>
+                <button type="button" class="choice-pill sm" data-val="efficientnet">EfficientNet-B0</button>
+                <button type="button" class="choice-pill sm" data-val="ensemble">Ensemble 65/35</button>
+              </div>
+            </div>
+            <div class="model-cell">
+              <div class="stage-head compact"><span class="stage-badge">02A</span><span class="stage-title-sm">Bird detection</span></div>
+              <div class="pill-bar wrap" data-group="detector_model">
+                <button type="button" class="choice-pill sm active" data-val="yolo11m">YOLO11m</button>
+                <button type="button" class="choice-pill sm" data-val="yolov8n">YOLOv8n</button>
+                <button type="button" class="choice-pill sm choice-off" data-val="off">Off</button>
+              </div>
+            </div>
+            <div class="model-cell">
+              <div class="stage-head compact"><span class="stage-badge">02B</span><span class="stage-title-sm">Segmentation</span></div>
+              <div class="pill-bar wrap" data-group="seg_arch">
+                <button type="button" class="choice-pill sm active" data-val="segformer">SegFormer-B2</button>
+                <button type="button" class="choice-pill sm" data-val="unet">U-Net</button>
+                <button type="button" class="choice-pill sm choice-off" data-val="off">Off</button>
+              </div>
+            </div>
+            <div class="model-cell">
+              <div class="stage-head compact"><span class="stage-badge">03A</span><span class="stage-title-sm">Few-shot, detected</span></div>
+              <div class="pill-bar wrap" data-group="bird_det_model">
+                <button type="button" class="choice-pill sm active" data-val="resnet34">ResNet34</button>
+                <button type="button" class="choice-pill sm" data-val="resnet18">ResNet18</button>
+              </div>
+            </div>
+            <div class="model-cell">
+              <div class="stage-head compact"><span class="stage-badge">03B</span><span class="stage-title-sm">Few-shot, segmented</span></div>
+              <div class="pill-bar wrap" data-group="bird_seg_model">
+                <button type="button" class="choice-pill sm active" data-val="frn">FRN ResNet-12</button>
+                <button type="button" class="choice-pill sm" data-val="resnet18">ResNet18</button>
+              </div>
+            </div>
+            <div class="model-cell">
+              <div class="stage-head compact"><span class="stage-badge">03C</span><span class="stage-title-sm">Cat and dog breed</span></div>
+              <div class="pill-bar wrap" data-group="cat_dog_arch">
+                <button type="button" class="choice-pill sm active" data-val="ensemble">Ensemble</button>
+                <button type="button" class="choice-pill sm" data-val="convnext">ConvNeXt V2</button>
+                <button type="button" class="choice-pill sm" data-val="eva">EVA-02</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flow-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 28" width="20" height="24">
+            <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- Progress card -->
+        <div class="card card-pad fade-in" id="ds-progress-card">
+          <div class="progress-head">
+            <div>
+              <div class="progress-count" id="ds-progress-count">0 of 0 images</div>
+              <div class="progress-sub" id="ds-progress-sub">Ready to start dataset run</div>
+            </div>
+            <button type="button" class="btn btn-outline" id="btn-ds-cancel" disabled>Cancel</button>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="ds-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flow-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 28" width="20" height="24">
+            <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- Results · Sample rows card -->
+        <div class="card card-pad fade-in">
+          <div class="output-head">
+            <div class="output-head-left">
+              <h3 class="card-title">Results</h3>
+              <span class="agree-note" id="ds-results-meta">Sample rows</span>
+              <div class="filter-pills" id="ds-filter-pills">
+                <button type="button" class="mini-pill active" data-flt="all">All</button>
+                <button type="button" class="mini-pill" data-flt="wrong">Wrong</button>
+              </div>
+            </div>
+            <div class="output-actions">
+              <button type="button" class="btn btn-outline" id="btn-ds-download" disabled>Download .zip</button>
+              <button type="button" class="btn btn-primary" id="btn-ds-view-metrics">View metrics</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="terra-table">
+              <thead>
+                <tr>
+                  <th>Image</th>
+                  <th>Parent</th>
+                  <th>True subclass</th>
+                  <th>Predicted</th>
+                  <th class="col-result">Result</th>
+                </tr>
+              </thead>
+              <tbody id="ds-rows-body">
+                <tr class="empty-row"><td colspan="5">Run a dataset evaluation to see sample predictions here.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer hidden" id="ds-table-footer">
+            <span id="ds-page-info" class="muted-note"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-ds-more">Load more</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: UNSEEN BIRD MATCH ==================== -->
+    <section class="tab-panel" id="tab-matcher" role="tabpanel">
+      <div class="matcher-top-grid">
+        <!-- Anchor bird card -->
+        <div class="card card-pad fade-in">
+          <h2 class="card-title">Anchor bird</h2>
+          <div class="anchor-frame" id="anchor-dropzone">
+            <img id="anchor-preview-img" src="/static/samples/matcher/anchor.jpg" alt="Anchor bird" class="anchor-img clickable-img" />
+          </div>
+          <input type="file" id="anchor-file-input" accept="image/*" hidden />
+          <button type="button" class="btn btn-outline btn-full" id="btn-change-anchor">Change anchor</button>
+        </div>
+
+        <!-- Candidate birds card -->
+        <div class="card card-pad fade-in matcher-cand-card">
+          <div class="card-title-row">
+            <h2 class="card-title">Candidate birds <span class="title-count" id="cand-count-label">4 images</span></h2>
+          </div>
+          <div class="cand-grid" id="cand-grid"></div>
+          <div class="cand-actions">
+            <input type="file" id="cand-file-input" accept="image/*" multiple hidden />
+            <button type="button" class="btn btn-outline" id="btn-add-cands">Add images</button>
+            <button type="button" class="btn btn-outline" id="btn-load-demo-cands">Load demo set</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 28" width="20" height="24">
+          <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <!-- Matching method card -->
+      <div class="card card-pad fade-in">
+        <h3 class="card-title">Matching method</h3>
+        <div class="pill-bar method-pills" data-group="match_branch" style="margin-top: 12px;">
+          <button type="button" class="choice-pill active" data-val="both">Compare both</button>
+          <button type="button" class="choice-pill" data-val="detection">Detection + few-shot</button>
+          <button type="button" class="choice-pill" data-val="segmentation">Segmentation + few-shot</button>
+        </div>
+
+        <div class="two-col matcher-models">
+          <div>
+            <div class="field-label">Detection models</div>
+            <div class="pill-bar" data-group="match_detector">
+              <button type="button" class="choice-pill active" data-val="yolo11m">YOLO11m</button>
+              <button type="button" class="choice-pill" data-val="yolov8n">YOLOv8n</button>
+            </div>
+            <div class="pill-bar" data-group="match_det_model" style="margin-top: 8px;">
+              <button type="button" class="choice-pill active" data-val="resnet18">ResNet18</button>
+              <button type="button" class="choice-pill" data-val="resnet34">ResNet34</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="field-label">Segmentation models</div>
+            <div class="pill-bar" data-group="match_seg_arch">
+              <button type="button" class="choice-pill active" data-val="segformer">SegFormer-B2</button>
+              <button type="button" class="choice-pill" data-val="unet">U-Net</button>
+            </div>
+            <div class="pill-bar" data-group="match_seg_model" style="margin-top: 8px;">
+              <button type="button" class="choice-pill active" data-val="frn">FRN ResNet-12</button>
+              <button type="button" class="choice-pill" data-val="resnet18">ResNet18</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="threshold-row">
+          <div class="threshold-left">
+            <div class="threshold-labels">
+              <span class="field-label" style="margin:0;">No-match threshold</span>
+              <span class="threshold-right-meta">
+                <button type="button" class="cal-hint hidden" id="btn-apply-calibrated" title="Apply calibrated threshold for ResNet34">Calibrated: 0.11</button>
+                <strong class="threshold-val" id="match-thr-val">0.55</strong>
+              </span>
+            </div>
+            <input type="range" id="match-thr-slider" class="terra-slider" min="0" max="0.95" step="0.01" value="0.55" />
+          </div>
+          <button type="button" class="btn btn-primary btn-find" id="btn-find-match">Find match</button>
+        </div>
+      </div>
+
+      <div class="flow-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 28" width="20" height="24">
+          <path d="M12 2v21M7 18l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <!-- Matcher Result card -->
+      <div class="card card-pad fade-in">
+        <div class="ivory-banner">
+          <div class="banner-text" id="match-verdict-banner">Click Find match to compare anchor against candidates</div>
+          <button type="button" class="btn btn-outline" id="btn-save-match" disabled>Save result</button>
+        </div>
+
+        <div class="ranked-grid" id="match-ranked-grid">
+          <div class="ranked-empty">Dual crop &amp; mask candidate cards with similarity scores will appear here.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: METRICS ==================== -->
+    <section class="tab-panel" id="tab-metrics" role="tabpanel">
+      <!-- Task selector card -->
+      <div class="card card-pad fade-in">
+        <div class="card-title-row">
+          <h2 class="card-title">Task</h2>
+          <div class="source-toggle">
+            <span class="muted-label">Source:</span>
+            <button type="button" class="source-btn active" id="src-report-btn">Training report</button>
+            <button type="button" class="source-btn hidden" id="src-run-btn">Last dataset run</button>
+          </div>
+        </div>
+        <div class="pill-bar wrap" data-group="metrics_task" style="margin-top: 12px;">
+          <button type="button" class="choice-pill active" data-val="classification">Classification</button>
+          <button type="button" class="choice-pill" data-val="detection">Detection</button>
+          <button type="button" class="choice-pill" data-val="segmentation">Segmentation</button>
+          <button type="button" class="choice-pill" data-val="bird_fewshot">Bird few-shot</button>
+          <button type="button" class="choice-pill" data-val="cat_dog">Cat and dog breed</button>
+        </div>
+      </div>
+
+      <!-- Model heading + sub-selectors -->
+      <div class="metrics-header">
+        <div>
+          <h2 class="metrics-title" id="metrics-model-title">ConvNeXt-Tiny</h2>
+          <div class="metrics-subtitle" id="metrics-model-sub">Validation · 3,453 images</div>
+        </div>
+        <div class="metrics-sub-pills" id="metrics-sub-pills"></div>
+      </div>
+
+      <!-- 3 Warm Ivory KPI cards -->
+      <div class="three-col metrics-kpis" id="metrics-kpis">
+        <div class="kpi-ivory lg"><div class="kpi-label">Accuracy</div><div class="kpi-val lg">99.97%</div></div>
+        <div class="kpi-ivory lg"><div class="kpi-label">Macro F1</div><div class="kpi-val lg">99.94%</div></div>
+        <div class="kpi-ivory lg"><div class="kpi-label">Time per image</div><div class="kpi-val lg">3.13 ms</div></div>
+      </div>
+
+      <!-- 2-column chart / matrix grid -->
+      <div class="two-col metrics-viz-grid">
+        <div class="card card-pad fade-in">
+          <h3 class="card-title" id="metrics-left-title">Confusion matrix</h3>
+          <div id="metrics-left-body" class="viz-body"></div>
+        </div>
+
+        <div class="card card-pad fade-in">
+          <h3 class="card-title" id="metrics-right-title">Accuracy per class</h3>
+          <div id="metrics-right-body" class="viz-body"></div>
+        </div>
+      </div>
+
+      <!-- Export buttons -->
+      <div class="metrics-exports">
+        <button type="button" class="btn btn-outline" id="btn-export-csv">Export CSV</button>
+        <button type="button" class="btn btn-outline" id="btn-export-png">Export PNG</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-backdrop" id="lightbox-close-bg"></div>
+    <div class="lightbox-body">
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">×</button>
+      <img id="lightbox-img" src="" alt="Preview" />
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
